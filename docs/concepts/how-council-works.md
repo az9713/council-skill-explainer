@@ -135,12 +135,7 @@ In every round, a guest never commits, pushes, posts, sends or deletes. Those st
 
 The three CLIs never talk to each other directly. Every message goes from the host, through a runner script, to one guest CLI, and back to the host. Two guests never exchange messages. If guest B must see guest A's objection, the host copies that objection into B's next brief.
 
-```text
-            brief file                 CLI process (one per round)
-  host  ──────────────▶  ask.py / ──────────────────────────────▶  guest CLI
- (the CLI             runner.py   ◀── answer file + event stream ── (claude, codex or agy)
-  you talk to) ◀── one JSON line ──┘
-```
+![The host CLI sends a brief to ask.py or runner.py, which starts one guest CLI per round. The three guest CLIs have no channel between them.](img/cli-hub.svg)
 
 The host is itself one of the three CLIs (for example Claude Code). It calls the runner with its shell tool, the same way it runs any other command.
 
@@ -155,6 +150,8 @@ The host is itself one of the three CLIs (for example Claude Code). It calls the
 
 ### How each CLI is called (from `ask.py`)
 
+![How the brief goes in and the answer comes back for each of the three CLIs](img/cli-transport.svg)
+
 | Seat | Command `ask.py` starts | How the brief goes in | How the answer comes back | How a follow-up resumes |
 |---|---|---|---|---|
 | `codex` | `codex exec ... --json -o <r<N>-answer.md> -` | Standard input (the final `-`) | Codex writes the last message to the answer file (`-o`). The `--json` events go to `r<N>-events.jsonl`. | `codex exec resume <session id>` |
@@ -166,6 +163,10 @@ The session id comes from the guest CLI's own output in round 1. `ask.py` stores
 `runner.py` uses the same pattern for the Loop, with different flags. Its artifact folder holds `prompt.txt` (what was sent), `command.json` (the exact command), `stdout.txt`, `stderr.txt` and `result.json`.
 
 ### The four channels, and what each one carries
+
+![One Loop as swimlanes: every message starts or ends at the host; the reviewer and the inspector never exchange a message](img/loop-lanes.svg)
+
+The diagram shows one Loop with the line-up "Claude Code hosts, Gemini reviews, Codex inspects". Every arrow starts or ends at the host.
 
 | Channel | From → to | What it carries |
 |---|---|---|

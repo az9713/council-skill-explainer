@@ -285,11 +285,7 @@ footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
 <p><code>--allow &lt;item&gt;</code> turns on one extra that is off by default, such as <code>shell</code>, <code>project-writes</code>, <code>images</code> or <code>web</code>. Each needs your OK in the conversation. The seat cards say what each one opens up.</p>
 <h2 id="how-the-three-clis-communicate">How the three CLIs communicate</h2>
 <p>The three CLIs never talk to each other directly. Every message goes from the host, through a runner script, to one guest CLI, and back to the host. Two guests never exchange messages. If guest B must see guest A's objection, the host copies that objection into B's next brief.</p>
-<pre><code class="language-text">            brief file                 CLI process (one per round)
-  host  ──────────────▶  ask.py / ──────────────────────────────▶  guest CLI
- (the CLI             runner.py   ◀── answer file + event stream ── (claude, codex or agy)
-  you talk to) ◀── one JSON line ──┘
-</code></pre>
+<p><img alt="The host CLI sends a brief to ask.py or runner.py, which starts one guest CLI per round. The three guest CLIs have no channel between them." src="img/cli-hub.svg" /></p>
 <p>The host is itself one of the three CLIs (for example Claude Code). It calls the runner with its shell tool, the same way it runs any other command.</p>
 <h3 id="the-path-of-one-round">The path of one round</h3>
 <ol>
@@ -301,6 +297,7 @@ footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
 <li>The host reads the answer file and checks the claims.</li>
 </ol>
 <h3 id="how-each-cli-is-called-from-askpy">How each CLI is called (from <code>ask.py</code>)</h3>
+<p><img alt="How the brief goes in and the answer comes back for each of the three CLIs" src="img/cli-transport.svg" /></p>
 <table>
 <thead>
 <tr>
@@ -338,6 +335,8 @@ footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
 <p>The session id comes from the guest CLI's own output in round 1. <code>ask.py</code> stores it in <code>meta.json</code>. If the CLI reports a different session id on a follow-up, the round gives no verdict and the run folder cannot continue.</p>
 <p><code>runner.py</code> uses the same pattern for the Loop, with different flags. Its artifact folder holds <code>prompt.txt</code> (what was sent), <code>command.json</code> (the exact command), <code>stdout.txt</code>, <code>stderr.txt</code> and <code>result.json</code>.</p>
 <h3 id="the-four-channels-and-what-each-one-carries">The four channels, and what each one carries</h3>
+<p><img alt="One Loop as swimlanes: every message starts or ends at the host; the reviewer and the inspector never exchange a message" src="img/loop-lanes.svg" /></p>
+<p>The diagram shows one Loop with the line-up "Claude Code hosts, Gemini reviews, Codex inspects". Every arrow starts or ends at the host.</p>
 <table>
 <thead>
 <tr>

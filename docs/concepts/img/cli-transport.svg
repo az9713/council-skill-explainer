@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">How ask.py sends a brief to each CLI and gets the answer back</title>
+  <desc id="d">Codex and Claude Code read the brief on standard input. Antigravity reads a short -p instruction that points to the brief file. Codex writes the answer file itself with -o. For Claude Code and Antigravity, ask.py writes the answer file from the JSON output. Each CLI resumes with its own session flag.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="960" height="470" fill="#0f172a"/>
+
+  <g fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">
+    <text x="125" y="34">1. Brief goes in</text>
+    <text x="440" y="34">2. Command ask.py starts</text>
+    <text x="790" y="34">3. Answer comes back</text>
+  </g>
+
+  <!-- row template: y offsets 55, 190, 325 -->
+  <g font-size="12">
+    <!-- codex -->
+    <rect x="20" y="55" width="210" height="100" rx="10" fill="#1e293b" stroke="#334155"/>
+    <text x="125" y="90" text-anchor="middle" fill="#fb923c" font-size="14" font-weight="700">standard input</text>
+    <text x="125" y="112" text-anchor="middle" fill="#cbd5e1">r1-brief.md piped in</text>
+    <text x="125" y="130" text-anchor="middle" fill="#94a3b8">(the final "-" argument)</text>
+    <rect x="270" y="55" width="340" height="100" rx="10" fill="#1e293b" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="440" y="82" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="700">Codex CLI</text>
+    <text x="440" y="106" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace">codex exec … --json -o r1-answer.md -</text>
+    <text x="440" y="134" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace">resume: codex exec resume &lt;session id&gt;</text>
+    <rect x="650" y="55" width="290" height="100" rx="10" fill="#1e293b" stroke="#334155"/>
+    <text x="795" y="86" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="700">Codex writes the answer file</text>
+    <text x="795" y="110" text-anchor="middle" fill="#cbd5e1">last message → r1-answer.md (-o)</text>
+    <text x="795" y="130" text-anchor="middle" fill="#cbd5e1">--json events → r1-events.jsonl</text>
+
+    <!-- claude -->
+    <rect x="20" y="190" width="210" height="100" rx="10" fill="#1e293b" stroke="#334155"/>
+    <text x="125" y="225" text-anchor="middle" fill="#fb923c" font-size="14" font-weight="700">standard input</text>
+    <text x="125" y="247" text-anchor="middle" fill="#cbd5e1">r1-brief.md piped in</text>
+    <rect x="270" y="190" width="340" height="100" rx="10" fill="#1e293b" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="440" y="217" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="700">Claude Code CLI</text>
+    <text x="440" y="241" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace">claude -p --output-format json</text>
+    <text x="440" y="257" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace">--settings &lt;per-round file&gt; …</text>
+    <text x="440" y="278" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace">resume: --resume &lt;session id&gt;</text>
+    <rect x="650" y="190" width="290" height="100" rx="10" fill="#1e293b" stroke="#334155"/>
+    <text x="795" y="221" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="700">ask.py writes the answer file</text>
+    <text x="795" y="245" text-anchor="middle" fill="#cbd5e1">one JSON object; its "result"</text>
+    <text x="795" y="265" text-anchor="middle" fill="#cbd5e1">field → r1-answer.md</text>
+
+    <!-- agy -->
+    <rect x="20" y="325" width="210" height="100" rx="10" fill="#1e293b" stroke="#334155"/>
+    <text x="125" y="356" text-anchor="middle" fill="#fb923c" font-size="14" font-weight="700">pointer to a file</text>
+    <text x="125" y="378" text-anchor="middle" fill="#cbd5e1">-p holds a short instruction;</text>
+    <text x="125" y="396" text-anchor="middle" fill="#cbd5e1">the guest reads r1-brief.md</text>
+    <text x="125" y="414" text-anchor="middle" fill="#94a3b8">(no stdin; ~32,000-char limit)</text>
+    <rect x="270" y="325" width="340" height="100" rx="10" fill="#1e293b" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="440" y="352" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="700">Antigravity CLI (Gemini)</text>
+    <text x="440" y="376" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace">agy -p &lt;pointer&gt;</text>
+    <text x="440" y="392" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace">--output-format stream-json --settings …</text>
+    <text x="440" y="413" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace">resume: --conversation &lt;session id&gt;</text>
+    <rect x="650" y="325" width="290" height="100" rx="10" fill="#1e293b" stroke="#334155"/>
+    <text x="795" y="356" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="700">ask.py writes the answer file</text>
+    <text x="795" y="380" text-anchor="middle" fill="#cbd5e1">stream of JSON events; the</text>
+    <text x="795" y="400" text-anchor="middle" fill="#cbd5e1">final text → r1-answer.md</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)">
+    <line x1="232" y1="105" x2="266" y2="105"/><line x1="612" y1="105" x2="646" y2="105"/>
+    <line x1="232" y1="240" x2="266" y2="240"/><line x1="612" y1="240" x2="646" y2="240"/>
+    <line x1="232" y1="375" x2="266" y2="375"/><line x1="612" y1="375" x2="646" y2="375"/>
+  </g>
+  <text x="480" y="456" text-anchor="middle" fill="#94a3b8" font-size="12">The session id from round 1 is saved in meta.json. A different id on a follow-up ends the conversation.</text>
+</svg>
