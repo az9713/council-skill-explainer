@@ -22,7 +22,7 @@ These are unofficial docs. They were written by reading the source of the Counci
 
 ## What the docs cover
 
-- **How Council works:** host and guest, the four levels (Ask, Back and forth, Hand-off, Loop), how a guest is picked, the two runners (`ask.py` and `runner.py`), the limits on a guest, Council Live, and what an approval is tied to.
+- **How Council works:** host and guest, the four levels (Ask, Back and forth, Hand-off, Loop), how a guest is picked, the two runners (`ask.py` and `runner.py`), the limits on a guest, Council Live, and how the three CLIs communicate (they never talk directly; every message goes through the host), and what an approval is tied to.
 - **Quickstart:** install, check which guests you have with a command that sends no prompt, and run a first Ask.
 - **Files and state:** the `~/.council/` folder, run and room folders, every `config.json` key, every field of the JSON line `ask.py` prints, and the options of `ask.py`, `runner.py` and `watch.py`.
 

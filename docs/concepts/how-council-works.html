@@ -283,6 +283,98 @@ footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
 </table>
 <p>In every round, a guest never commits, pushes, posts, sends or deletes. Those stay with the host and with what you authorized. Copying a guest's work into your project is a separate step that needs your yes, unless you already said to put it in.</p>
 <p><code>--allow &lt;item&gt;</code> turns on one extra that is off by default, such as <code>shell</code>, <code>project-writes</code>, <code>images</code> or <code>web</code>. Each needs your OK in the conversation. The seat cards say what each one opens up.</p>
+<h2 id="how-the-three-clis-communicate">How the three CLIs communicate</h2>
+<p>The three CLIs never talk to each other directly. Every message goes from the host, through a runner script, to one guest CLI, and back to the host. Two guests never exchange messages. If guest B must see guest A's objection, the host copies that objection into B's next brief.</p>
+<pre><code class="language-text">            brief file                 CLI process (one per round)
+  host  ──────────────▶  ask.py / ──────────────────────────────▶  guest CLI
+ (the CLI             runner.py   ◀── answer file + event stream ── (claude, codex or agy)
+  you talk to) ◀── one JSON line ──┘
+</code></pre>
+<p>The host is itself one of the three CLIs (for example Claude Code). It calls the runner with its shell tool, the same way it runs any other command.</p>
+<h3 id="the-path-of-one-round">The path of one round</h3>
+<ol>
+<li>The host writes the brief to a file.</li>
+<li>The runner starts the guest CLI as a child process, in headless (non-interactive) mode, with limits set by flags.</li>
+<li>The runner sends the brief. Each CLI takes it in a different way, shown in the table below.</li>
+<li>The guest CLI writes an event stream. The runner saves it as <code>r&lt;N&gt;-events.jsonl</code>, and saves the final answer as <code>r&lt;N&gt;-answer.md</code>.</li>
+<li>The runner prints one JSON line to the host. The line names the answer file and gives <code>ok</code>, <code>can_continue</code>, <code>warning</code> and <code>user_notes</code>.</li>
+<li>The host reads the answer file and checks the claims.</li>
+</ol>
+<h3 id="how-each-cli-is-called-from-askpy">How each CLI is called (from <code>ask.py</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Seat</th>
+<th>Command <code>ask.py</code> starts</th>
+<th>How the brief goes in</th>
+<th>How the answer comes back</th>
+<th>How a follow-up resumes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>codex</code></td>
+<td><code>codex exec ... --json -o &lt;r&lt;N&gt;-answer.md&gt; -</code></td>
+<td>Standard input (the final <code>-</code>)</td>
+<td>Codex writes the last message to the answer file (<code>-o</code>). The <code>--json</code> events go to <code>r&lt;N&gt;-events.jsonl</code>.</td>
+<td><code>codex exec resume &lt;session id&gt;</code></td>
+</tr>
+<tr>
+<td><code>claude</code></td>
+<td><code>claude -p --output-format json --settings &lt;per-round file&gt; ...</code></td>
+<td>Standard input</td>
+<td>One JSON object. <code>ask.py</code> takes its <code>result</code> field and writes it to the answer file.</td>
+<td><code>--resume &lt;session id&gt;</code></td>
+</tr>
+<tr>
+<td><code>gemini</code></td>
+<td><code>agy -p &lt;pointer&gt; --output-format stream-json --settings &lt;per-round file&gt; ...</code></td>
+<td><code>agy</code> takes no prompt on standard input, and a long command line breaks on Windows at about 32,000 characters. So <code>-p</code> holds a short instruction that points to the brief file, and the guest reads that file.</td>
+<td>A stream of JSON events. <code>ask.py</code> collects the final text and writes it to the answer file.</td>
+<td><code>--conversation &lt;session id&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>The session id comes from the guest CLI's own output in round 1. <code>ask.py</code> stores it in <code>meta.json</code>. If the CLI reports a different session id on a follow-up, the round gives no verdict and the run folder cannot continue.</p>
+<p><code>runner.py</code> uses the same pattern for the Loop, with different flags. Its artifact folder holds <code>prompt.txt</code> (what was sent), <code>command.json</code> (the exact command), <code>stdout.txt</code>, <code>stderr.txt</code> and <code>result.json</code>.</p>
+<h3 id="the-four-channels-and-what-each-one-carries">The four channels, and what each one carries</h3>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>From → to</th>
+<th>What it carries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brief file and CLI process</td>
+<td>Host → one guest</td>
+<td>The only way a guest receives anything</td>
+</tr>
+<tr>
+<td>Answer file, event stream, JSON line</td>
+<td>One guest → host</td>
+<td>The only way a guest's output comes back</td>
+</tr>
+<tr>
+<td>Plan, feedback and log files (<code>PLAN.md</code>, <code>--feedback</code>, <code>PLAN-REVIEW-LOG.md</code>)</td>
+<td>Host → reviewer, builder or inspector in the Loop</td>
+<td>The plan text, the host's dispositions of earlier findings, and the fix list. Only the host writes these files.</td>
+</tr>
+<tr>
+<td>Room folder (<code>~/.council/rooms/&lt;id&gt;/</code>)</td>
+<td>Runners and host → viewer; viewer → host</td>
+<td>What you see in Council Live, and the notes you leave. Guests never read the room.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-no-guest-to-guest-channel">Why no guest-to-guest channel</h3>
+<ul>
+<li><strong>Blind opinions.</strong> A guest that sees another guest's answer tends to agree with it. The host decides what each guest sees.</li>
+<li><strong>One decision maker.</strong> The host checks every claim against the files. A direct exchange between guests would skip that check.</li>
+<li><strong>No chains.</strong> Each runner sets <code>COUNCIL_GUEST=1</code> in every guest process. A guest's own copy of <code>ask.py</code> then refuses to run, and its copy of <code>runner.py</code> refuses <code>review</code>, <code>build</code> and <code>inspect</code>. So a guest cannot start a guest of its own.</li>
+</ul>
 <h2 id="the-room-and-council-live">The room and Council Live</h2>
 <p>A <strong>room</strong> is one task: every guest conversation for it, the host's own messages, and the notes you leave. The host adds <code>--room &lt;id&gt;</code> to each call. <code>watch.py</code> shows the room as one chat in your browser, on <code>127.0.0.1</code>, first trying port 5879.</p>
 <ul>
