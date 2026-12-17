@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Files and state</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="files-and-state">Files and state</h1>
+<p>Council keeps all its state in one folder, <code>~/.council/</code>. This page lists every file there, the JSON a round prints, and the command-line options of the four scripts.</p>
+<p>Source of truth: <code>skills/council/scripts/ask.py</code>, <code>runner.py</code> and <code>watch.py</code>. Update this page in the same change as those files.</p>
+<h2 id="the-council-home-folder">The Council home folder</h2>
+<p>The home folder is <code>~/.council/</code>. Set the environment variable <code>COUNCIL_HOME</code> to use a different folder, for example a separate profile. The old name <code>JURY_HOME</code> also works.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Written by</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config.json</code></td>
+<td><code>runner.py setup</code>, <code>ask.py --check</code></td>
+<td>Saved choices and the last connection test. See below.</td>
+</tr>
+<tr>
+<td><code>runs/&lt;YYYYMMDD&gt;/&lt;HHMMSS&gt;-&lt;seat&gt;-&lt;label&gt;-&lt;4 hex&gt;/</code></td>
+<td><code>ask.py</code></td>
+<td>One folder per guest conversation (default location)</td>
+</tr>
+<tr>
+<td><code>runs/...</code></td>
+<td><code>runner.py</code></td>
+<td>One artifact folder per plan-bound call (default location, unless <code>--artifacts PATH</code>)</td>
+</tr>
+<tr>
+<td><code>rooms/&lt;room-id&gt;/</code></td>
+<td><code>ask.py</code>, <code>watch.py</code></td>
+<td>One folder per room (task)</td>
+</tr>
+<tr>
+<td><code>out/&lt;YYYYMMDD-HHMMSS&gt;-&lt;seat&gt;-&lt;label&gt;-&lt;4 hex&gt;/</code></td>
+<td><code>ask.py --write auto</code></td>
+<td>The guest's own write folder, outside every project</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Warning:</strong> Run folders can hold private code, plans and diffs. Do not commit them.</p>
+</blockquote>
+<h2 id="configjson-keys"><code>config.json</code> keys</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Set by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>number</td>
+<td><code>setup</code></td>
+<td>Always <code>1</code></td>
+</tr>
+<tr>
+<td><code>default_guest</code></td>
+<td>object, host → seat</td>
+<td><code>setup --default-guest</code></td>
+<td>Saved guest per host, for example <code>{"claude": "gemini"}</code>. May be the host's own family.</td>
+</tr>
+<tr>
+<td><code>seats</code></td>
+<td>list</td>
+<td><code>setup --seats</code></td>
+<td>Seats that take part. Default: installed and not known to be signed out.</td>
+</tr>
+<tr>
+<td><code>checked</code></td>
+<td>object, seat → result</td>
+<td><code>ask.py --check</code></td>
+<td>Last connection test. A seat with <code>works: false</code> is never picked automatically.</td>
+</tr>
+<tr>
+<td><code>build_connectors</code></td>
+<td>boolean</td>
+<td><code>setup --build-connectors on\|off</code></td>
+<td><code>true</code> gives a builder your MCP servers and connectors. It also makes <code>own</code> the default setup for <code>ask.py</code> write rounds. Default <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>windows_claude_login</code></td>
+<td>boolean</td>
+<td><code>setup --windows-claude-login on\|off</code></td>
+<td>Use the Windows user's existing Claude Code sign-in when the CLI reports signed out. <code>auto</code> removes the key.</td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>object, seat → <code>{model, effort}</code></td>
+<td>No command writes it; edit by hand</td>
+<td>Default model and effort per seat for <code>ask.py</code></td>
+</tr>
+</tbody>
+</table>
+<p>An unreadable <code>config.json</code> supplies no defaults. <code>setup</code> then refuses to run and changes nothing.</p>
+<h2 id="an-askpy-run-folder">An <code>ask.py</code> run folder</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>meta.json</code></td>
+<td>The run record: <code>seat</code>, <code>host</code>, <code>cwd</code>, <code>read_dirs</code>, <code>write_dirs</code>, <code>session_id</code>, <code>model</code>, <code>effort</code>, <code>room</code>, and one entry per round in <code>rounds</code></td>
+</tr>
+<tr>
+<td><code>r&lt;N&gt;-brief.md</code></td>
+<td>The brief sent in round N</td>
+</tr>
+<tr>
+<td><code>r&lt;N&gt;-answer.md</code></td>
+<td>The guest's answer in round N</td>
+</tr>
+<tr>
+<td><code>r&lt;N&gt;-events.jsonl</code></td>
+<td>The CLI's event stream for round N</td>
+</tr>
+<tr>
+<td><code>r&lt;N&gt;-stderr.log</code></td>
+<td>The CLI's stderr for round N</td>
+</tr>
+<tr>
+<td><code>round.lock</code></td>
+<td>Present while a round runs. Only one round runs at a time per folder.</td>
+</tr>
+<tr>
+<td><code>host.pid</code></td>
+<td>The process id of the running <code>ask.py</code>. Removed at the end of the round.</td>
+</tr>
+</tbody>
+</table>
+<p>If <code>round.lock</code> stays after a crash, the next round fails with "another round is running ... or an earlier one left round.lock behind". Check for a leftover guest process, then delete the file.</p>
+<h2 id="a-runnerpy-artifact-folder">A <code>runner.py</code> artifact folder</h2>
+<p>Each <code>review</code>, <code>build</code> or <code>inspect</code> call prints its folder before launch. It contains <code>prompt.txt</code>, <code>command.json</code>, <code>stdout.txt</code>, <code>stderr.txt</code> and <code>result.json</code> (from <code>references/runtime.md</code>). Read <code>result.json</code> after the call. An exit code of 0 means a valid completed turn, not an approval.</p>
+<h2 id="a-room-folder">A room folder</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>room.json</code></td>
+<td><code>name</code>, <code>created</code>, <code>host</code></td>
+</tr>
+<tr>
+<td><code>runs/&lt;run-name&gt;-&lt;6 hex&gt;.txt</code></td>
+<td>One small file per conversation in the room. It holds the run folder path. One file each, so two guests started together cannot overwrite each other.</td>
+</tr>
+<tr>
+<td><code>host-&lt;YYYYMMDD-HHMMSS&gt;-&lt;4 hex&gt;.md</code></td>
+<td>A message the host posted with <code>--say</code></td>
+</tr>
+<tr>
+<td><code>inbox/*.md</code></td>
+<td>Notes you left in the viewer, not yet collected</td>
+</tr>
+<tr>
+<td><code>inbox/seen/*.md</code></td>
+<td>Notes already handed to the host. Each note is handed over once.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-json-line-askpy-prints">The JSON line <code>ask.py</code> prints</h2>
+<p>One line per round. Fields:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td><code>true</code>: a real answer is in the file named by <code>answer</code>. <code>false</code>: the round failed; read <code>error</code>.</td>
+</tr>
+<tr>
+<td><code>seat</code></td>
+<td>The seat that ran</td>
+</tr>
+<tr>
+<td><code>round</code></td>
+<td>The round number in this run folder</td>
+</tr>
+<tr>
+<td><code>run_dir</code></td>
+<td>The run folder. Pass it as <code>--run-dir</code> for a follow-up.</td>
+</tr>
+<tr>
+<td><code>same_family</code></td>
+<td><code>true</code> when the guest is the host's own family: a second look, not an outside view</td>
+</tr>
+<tr>
+<td><code>answer</code></td>
+<td>Path of the answer file, when <code>ok</code> is <code>true</code></td>
+</tr>
+<tr>
+<td><code>partial_answer</code></td>
+<td>Path of any text the guest produced in a failed round. Treat it as unfinished.</td>
+</tr>
+<tr>
+<td><code>verdict</code></td>
+<td><code>APPROVED</code> or <code>REVISE</code> only when the answer's last line is exactly <code>VERDICT: ...</code>. Never an approval.</td>
+</tr>
+<tr>
+<td><code>can_continue</code></td>
+<td><code>true</code> when another round in this conversation is possible</td>
+</tr>
+<tr>
+<td><code>model</code>, <code>model_source</code></td>
+<td>The model the run reports, and where that name came from. Codex reports no model, so for <code>codex</code> it is the requested one.</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>read</code> or <code>write</code></td>
+</tr>
+<tr>
+<td><code>write_dir</code>, <code>writable_area</code></td>
+<td>The write folder asked for, and where the guest's file tools could really write</td>
+</tr>
+<tr>
+<td><code>beyond_write_folder</code></td>
+<td>Anything that could act outside the write folder: <code>shell</code>, <code>project-writes</code>, <code>images</code>, <code>own-setup</code></td>
+</tr>
+<tr>
+<td><code>guest_setup</code></td>
+<td><code>standard</code>, <code>own</code> or <code>locked</code> in a write round</td>
+</tr>
+<tr>
+<td><code>seconds</code>, <code>usage</code></td>
+<td>Wall time and token usage when the CLI reports it</td>
+</tr>
+<tr>
+<td><code>note</code>, <code>warning</code>, <code>error</code></td>
+<td>Plain-language notes, things to pass on (such as refused tool calls), and the failure reason</td>
+</tr>
+<tr>
+<td><code>room</code></td>
+<td>The room id</td>
+</tr>
+<tr>
+<td><code>user_notes</code></td>
+<td>Notes you left in the viewer since the last collection, or a Challenge result as a JSON string</td>
+</tr>
+</tbody>
+</table>
+<p>Other forms print a shorter line: <code>--say</code> prints <code>ok</code>, <code>room</code>, <code>message</code>, <code>user_notes</code>. <code>--notes</code> prints <code>ok</code>, <code>room</code>, <code>user_notes</code>.</p>
+<h2 id="script-options">Script options</h2>
+<h3 id="askpy-free-form-runner"><code>ask.py</code> (free-form runner)</h3>
+<pre><code class="language-text">python ask.py &lt;seat&gt; --brief &lt;file&gt; [options]       first round
+python ask.py --run-dir &lt;folder&gt; --brief &lt;file&gt;     next round, same conversation
+python ask.py --room &lt;id&gt; --host &lt;host&gt; --say &lt;file&gt; post a host message
+python ask.py --room &lt;id&gt; --notes                    collect notes, call no guest
+python ask.py --check --host &lt;host&gt;                  first-use connection test (uses quota)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seat</code></td>
+<td><code>codex</code>, <code>gemini</code> or <code>claude</code>. Leave out with <code>--run-dir</code> or with <code>--host</code> for the saved guest.</td>
+</tr>
+<tr>
+<td><code>--brief FILE</code></td>
+<td>The whole message for this round</td>
+</tr>
+<tr>
+<td><code>--host</code></td>
+<td><code>claude</code>, <code>codex</code> or <code>gemini</code>: the agent you talk to</td>
+</tr>
+<tr>
+<td><code>--run-dir DIR</code></td>
+<td>A new or empty folder, or one to continue</td>
+</tr>
+<tr>
+<td><code>--label TEXT</code></td>
+<td>Short name used in the default run folder name</td>
+</tr>
+<tr>
+<td><code>--cwd DIR</code></td>
+<td>Project folder the guest works from. Default: the current folder.</td>
+</tr>
+<tr>
+<td><code>--read DIR</code></td>
+<td>Another folder the guest may read. Repeatable.</td>
+</tr>
+<tr>
+<td><code>--write DIR\|auto</code></td>
+<td>The one folder the guest may write in. <code>auto</code> makes one under <code>~/.council/out/</code>.</td>
+</tr>
+<tr>
+<td><code>--own</code></td>
+<td>Use your own setup for this write round, connectors included</td>
+</tr>
+<tr>
+<td><code>--locked</code></td>
+<td>File tools only in this write round</td>
+</tr>
+<tr>
+<td><code>--allow ITEM</code></td>
+<td>Turn on one extra per seat, such as <code>shell</code>, <code>project-writes</code>, <code>images</code>, <code>web</code>. Repeatable. Needs your OK.</td>
+</tr>
+<tr>
+<td><code>--model</code>, <code>--effort</code></td>
+<td>Explicit model and effort</td>
+</tr>
+<tr>
+<td><code>--image FILE</code></td>
+<td>Attach an image. <code>codex</code> only. Repeatable.</td>
+</tr>
+<tr>
+<td><code>--timeout SECONDS</code></td>
+<td>Default 1500, or 180 for <code>--check</code></td>
+</tr>
+<tr>
+<td><code>--room ID</code></td>
+<td>The task this conversation belongs to</td>
+</tr>
+<tr>
+<td><code>--back-and-forth</code></td>
+<td>Label the conversation as a Back and forth in the viewer from round 1</td>
+</tr>
+<tr>
+<td><code>--standalone</code></td>
+<td>One fresh read that joins no room</td>
+</tr>
+<tr>
+<td><code>--windows-claude-login</code> / <code>--no-windows-claude-login</code></td>
+<td>Only for a standalone Claude challenge: use or skip the Windows user's Claude sign-in</td>
+</tr>
+</tbody>
+</table>
+<h3 id="runnerpy-plan-bound-runner"><code>runner.py</code> (plan-bound runner)</h3>
+<pre><code class="language-text">python runner.py &lt;mode&gt; --host &lt;host&gt; [options]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seats</code></td>
+<td>Checks which CLIs are installed and signed in. No model call.</td>
+</tr>
+<tr>
+<td><code>setup</code></td>
+<td>Saves <code>default_guest</code>, <code>seats</code>, <code>build_connectors</code>, <code>windows_claude_login</code></td>
+</tr>
+<tr>
+<td><code>roles</code></td>
+<td>Prints the resolved reviewer, builder and inspector</td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>Structured plan review, bound to the plan's SHA-256</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>Confirms an approval still matches the plan on disk</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td>Delegated build in a clean checkout (Claude or Codex)</td>
+</tr>
+<tr>
+<td><code>inspect</code></td>
+<td>Fresh-session inspection of every change since <code>--base</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--host</code></td>
+<td>Required for every mode but <code>seats</code></td>
+</tr>
+<tr>
+<td><code>--reviewer</code>, <code>--builder</code>, <code>--inspector</code>, <code>--provider</code></td>
+<td>Role overrides. The inspector is never the builder.</td>
+</tr>
+<tr>
+<td><code>--repo DIR</code></td>
+<td>Default <code>.</code></td>
+</tr>
+<tr>
+<td><code>--plan FILE</code></td>
+<td>Default <code>PLAN.md</code></td>
+</tr>
+<tr>
+<td><code>--model</code>, <code>--effort</code></td>
+<td>Effort is one of <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code></td>
+</tr>
+<tr>
+<td><code>--resume RESULT</code></td>
+<td>A prior successful <code>result.json</code>. Never a guessed session or <code>--last</code>.</td>
+</tr>
+<tr>
+<td><code>--feedback FILE</code></td>
+<td>Host-written dispositions or fix list</td>
+</tr>
+<tr>
+<td><code>--approval RESULT</code></td>
+<td>A successful plan-review <code>result.json</code></td>
+</tr>
+<tr>
+<td><code>--unreviewed-spec</code></td>
+<td>Build without a plan approval, on your explicit choice. Inspection still applies.</td>
+</tr>
+<tr>
+<td><code>--proof CMD</code></td>
+<td>The agreed proof command, passed as data to the builder</td>
+</tr>
+<tr>
+<td><code>--base COMMIT</code></td>
+<td>Pre-build commit, for <code>inspect</code></td>
+</tr>
+<tr>
+<td><code>--artifacts DIR</code></td>
+<td>Keep the artifact folder outside the checkout</td>
+</tr>
+<tr>
+<td><code>--cli PATH</code></td>
+<td>Absolute path of the CLI, when <code>PATH</code> finds an older one</td>
+</tr>
+<tr>
+<td><code>--timeout SECONDS</code></td>
+<td>Default 600, or 1500 for Gemini</td>
+</tr>
+<tr>
+<td><code>--room ID</code>, <code>--message TEXT</code></td>
+<td>Show the call in a room, with the host's question for this round</td>
+</tr>
+<tr>
+<td><code>--default-guest</code>, <code>--seats</code>, <code>--build-connectors</code>, <code>--windows-claude-login</code></td>
+<td><code>setup</code> only</td>
+</tr>
+</tbody>
+</table>
+<p>Errors print to stderr with the prefix <code>claudex-loop:</code> and exit code 1.</p>
+<h3 id="watchpy-council-live-viewer"><code>watch.py</code> (Council Live viewer)</h3>
+<pre><code class="language-text">python watch.py [--room ID] [--demo] [--root DIR] [--port N] [--no-open]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--room ID</code></td>
+<td>Open one room</td>
+</tr>
+<tr>
+<td><code>--demo</code></td>
+<td>Play a scripted room. No model calls.</td>
+</tr>
+<tr>
+<td><code>--root DIR</code></td>
+<td>Folder that holds rooms. Default <code>~/.council/rooms</code>.</td>
+</tr>
+<tr>
+<td><code>--port N</code></td>
+<td>First port to try. Default 5879.</td>
+</tr>
+<tr>
+<td><code>--no-open</code></td>
+<td>Do not open a browser</td>
+</tr>
+<tr>
+<td><code>--windows-claude-login</code> / <code>--no-windows-claude-login</code></td>
+<td>Override the saved Windows Claude sign-in choice for this viewer</td>
+</tr>
+</tbody>
+</table>
+<p>The server binds to <code>127.0.0.1</code> only. Keys in the viewer: <strong>F</strong> camera mode, <strong>Space</strong> pause or play, <strong>← / →</strong> step, <strong>J</strong> note box, <strong>B</strong> cycle backgrounds, <strong>+ / −</strong> text size, <strong>0</strong> reset.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Set by</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNCIL_HOME</code> (or <code>JURY_HOME</code>)</td>
+<td>You</td>
+<td>Moves the Council home folder</td>
+</tr>
+<tr>
+<td><code>COUNCIL_GUEST</code> (and <code>JURY_GUEST</code>)</td>
+<td><code>ask.py</code> and <code>runner.py</code>, in every guest process they start</td>
+<td>A guest's copy of <code>ask.py</code> refuses to run. A guest's copy of <code>runner.py</code> refuses <code>review</code>, <code>build</code> and <code>inspect</code>. This stops a guest from calling guests.</td>
+</tr>
+</tbody>
+</table>
+<footer>Generated from <code>reference/files-and-state.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

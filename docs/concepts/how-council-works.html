@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>How Council works</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="how-council-works">How Council works</h1>
+<p>Council is a set of written instructions (<code>skills/council/SKILL.md</code>) plus four Python scripts. The instructions tell the agent you talk to when and how to call a second agent from a different model family. The scripts start that second agent through its own command-line tool, lock down what it can touch, and save everything it says.</p>
+<p>Council does not call a model API. It starts the CLIs you already have and are signed in to: Claude Code (<code>claude</code>), OpenAI Codex (<code>codex</code>) and Gemini through Google Antigravity (<code>agy</code>). It needs Python 3.10+ and no pip packages.</p>
+<h2 id="the-mental-model">The mental model</h2>
+<p>Think of a meeting with one chair and one or more invited experts.</p>
+<ul>
+<li>The <strong>host</strong> is the chair: the agent you are talking to. It writes the brief, reads the answers, checks the claims, and makes the decision. Only the host writes shared files such as the plan, the log, and anything merged into your project.</li>
+<li>A <strong>guest</strong> is an invited expert from another model family. It sees only the brief the host wrote. It does not see your conversation, the host's own answer, or another guest's answer.</li>
+<li>A <strong>seat</strong> is one of the three families a guest can come from: <code>claude</code>, <code>codex</code> or <code>gemini</code>.</li>
+</ul>
+<p>The reason for a different family: a model that reviews its own plan tends to agree with itself. A model trained differently misses different things. The README states three rules that follow from this:</p>
+<ol>
+<li><strong>No shared blind spots.</strong> The outside view comes from a family other than the host's.</li>
+<li><strong>Whoever built it never grades it.</strong> The check after a build goes to a family that did not write the code.</li>
+<li><strong>The council advises. You decide.</strong> Nothing is settled by vote. The host checks guest claims against the real files. Questions of taste or scope go to you.</li>
+</ol>
+<h2 id="the-four-levels">The four levels</h2>
+<p>The host picks the lowest level that does the job. Each level can grow into the next in the same guest conversation, with no new briefing.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>You say something like</th>
+<th>What happens</th>
+<th>You are asked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ask</strong> (default)</td>
+<td>"get a second opinion from Codex", "have Gemini do one too"</td>
+<td>One guest, one round. The guest works blind while the host does its own answer. Then the host compares the two and checks each checkable claim.</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><strong>Back and forth</strong></td>
+<td>"push back on its second point", "go back and forth until you agree"</td>
+<td>More rounds in the same guest conversation, up to a cap: 3 rounds for an open discussion, 5 for a review. A disagreement that does not settle is reported as one.</td>
+<td>At the end, if it leads to code</td>
+</tr>
+<tr>
+<td><strong>Hand-off</strong></td>
+<td>"have Codex build this while you do the docs"</td>
+<td>The guest builds in a folder of its own. The host reads every file it made and runs the checks. Up to 2 fix rounds.</td>
+<td>Before the guest writes into the project itself, and before its work is copied into the project</td>
+</tr>
+<tr>
+<td><strong>Loop</strong></td>
+<td>"council this feature", "/council loop", "claudex this"</td>
+<td>Recon, the questions that change the outcome, a locked plan, review by a guest, an optional build, and a cold check by a family that did not build.</td>
+<td>At 4 points: assumptions, questions, plan sign-off, final result</td>
+</tr>
+</tbody>
+</table>
+<p>Typed commands are few on purpose. <code>/council</code> alone asks the host to recommend a guest and a level and wait for your yes. <code>/council &lt;seat&gt;</code> is an Ask of that seat. <code>/council loop</code> starts the Loop. <code>/council live</code> opens the viewer. <code>rounds=N</code> sets a cap.</p>
+<h3 id="ask-step-by-step">Ask, step by step</h3>
+<ol>
+<li>The host says in one line what it is doing, for example "Asking Gemini for its own read, no files".</li>
+<li>The host decides the kind of Ask. An <strong>opinion</strong> reads and answers and writes nothing. An <strong>own version</strong> makes its own design, script or copy in a folder of its own (<code>--write auto</code>), so the two versions can be compared. Your wording wins over the task type: "take a look" is an opinion, "do one too" is an own version.</li>
+<li>The host writes the brief to a file. The brief holds the question, who asks and why, which files to read (full paths), what is already settled, and the shape of answer wanted. The first-round brief stays <strong>blind</strong>: it holds no host answer and no other guest's answer, because an agent shown a conclusion tends to agree with it.</li>
+<li>The host runs <code>ask.py</code> in the background and does its own answer meanwhile. It finishes its own answer before it reads the guest's.</li>
+<li>The host checks each checkable claim (a named bug, a file and line, a flag, a number) against the real files. A guest states a guess in the same voice as a fact.</li>
+<li>The host reports: who was asked and which model ran, where the two agree, where they differ, what it checked and what held, its recommendation, and the path to the guest's full answer.</li>
+</ol>
+<h3 id="the-loop-phase-by-phase">The Loop, phase by phase</h3>
+<p>The Loop is for work that is expensive to get wrong, such as auth, data models, concurrency, migrations and payments. For small work the host should offer an Ask instead.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Who</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Recon</td>
+<td>Host alone</td>
+<td>Reads the code and docs, or researches a new project. Ends with one assumptions ledger, with sources, shown once as a batch.</td>
+</tr>
+<tr>
+<td>1. Requirements</td>
+<td>Host and you</td>
+<td>Asks only the decisions that change the outcome, each with a recommendation and the cost of guessing wrong. Writes <code>PLAN.md</code> with acceptance criteria and exact proof commands. Starts <code>PLAN-REVIEW-LOG.md</code>.</td>
+</tr>
+<tr>
+<td>2. Plan review</td>
+<td>Host and a guest</td>
+<td>The guest returns a structured review. The host accepts or rejects each finding with a reason and revises. The same reviewer reads again. Stops at <code>APPROVED</code> or at the cap of 5 rounds.</td>
+</tr>
+<tr>
+<td>3. Build and inspect (optional)</td>
+<td>One seat builds, another inspects</td>
+<td>The builder works from the approved plan. The host runs the proof commands itself. A family that did not build inspects every changed file in a fresh session. Caps: 2 fix rounds, 2 inspections.</td>
+</tr>
+</tbody>
+</table>
+<p>Default line-ups (from <code>levels/loop.md</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Set up</th>
+<th>Host</th>
+<th>Plan reviewer</th>
+<th>Default builder</th>
+<th>Final inspector</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude and Codex</td>
+<td>Claude Code</td>
+<td>Codex</td>
+<td>Claude</td>
+<td>Fresh Codex session</td>
+</tr>
+<tr>
+<td>Claude and Codex</td>
+<td>Codex</td>
+<td>Claude</td>
+<td>Codex</td>
+<td>Fresh Claude session</td>
+</tr>
+<tr>
+<td>All three, default guest Gemini</td>
+<td>Claude Code</td>
+<td>Gemini</td>
+<td>Claude</td>
+<td>Fresh Codex session</td>
+</tr>
+<tr>
+<td>All three, default guest Gemini</td>
+<td>Claude Code, <code>builder=codex</code></td>
+<td>Gemini</td>
+<td>Codex</td>
+<td>Fresh Gemini session</td>
+</tr>
+</tbody>
+</table>
+<p>The inspector is never the builder. With three seats, it is the seat that neither planned nor reviewed, so its read is cold. A delegated builder through <code>runner.py</code> is Claude or Codex only. Gemini builds through the Hand-off level, because Antigravity can write anywhere inside a checkout.</p>
+<h2 id="who-gets-called">Who gets called</h2>
+<ol>
+<li><strong>The guest you name, always.</strong> The host does not swap it for a better fit. If you name the host's own family, the host calls it and says it shares the host's blind spots.</li>
+<li><strong>Nobody named.</strong> The host uses your saved default guest. With no saved default, it uses the automatic guest: the first working seat in the order <strong>gemini, codex, claude</strong>, with the host's own family left out (<code>GUEST_PREFERENCE</code> in <code>runner.py</code>).</li>
+<li><strong>Only the host's tool works.</strong> The guest is a fresh session of the host's own CLI, with none of the conversation. The result then has <code>same_family: true</code>, and the host must say that this is a second look, not an outside view.</li>
+<li><strong>One guest by default.</strong> A second guest only when you ask ("ask both"). Two guests never hand work to each other. Each answers the host.</li>
+</ol>
+<p>On first use, <code>runner.py seats --host &lt;host&gt;</code> checks which CLIs are installed and signed in. If it reports <code>needs_setup: true</code>, the host runs <code>ask.py --check --host &lt;host&gt;</code> once. That sends each available CLI a small test prompt with no project material. It can use model quota. The result goes to <code>~/.council/config.json</code>.</p>
+<p>If a saved guest stops working (signed out, plan lapsed), the round fails with the CLI's own error. The host tells you and offers to re-check or to use another seat. It never switches guests silently.</p>
+<h2 id="two-runners-two-jobs">Two runners, two jobs</h2>
+<table>
+<thead>
+<tr>
+<th>Runner</th>
+<th>Used for</th>
+<th>Its verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/ask.py</code></td>
+<td>Anything free-form: an Ask, a Back and forth, an own version, a Hand-off into a folder of the guest's own</td>
+<td>An optional last line <code>VERDICT: APPROVED</code> or <code>VERDICT: REVISE</code>. A convenience only. Never called an approval.</td>
+</tr>
+<tr>
+<td><code>scripts/runner.py</code></td>
+<td>Anything bound to a plan file: the formal plan review, a delegated build in a clean checkout, the final inspection</td>
+<td>A validated structured review: <code>verdict</code> (<code>APPROVED</code>, <code>REVISE</code> or <code>BLOCKED</code>), <code>summary</code>, <code>findings</code> (id, severity high/medium/low, path, evidence, fix), <code>coverage</code>, <code>limitations</code></td>
+</tr>
+</tbody>
+</table>
+<p>The other two scripts serve the viewer: <code>watch.py</code> (the local web viewer) and <code>challenge.py</code> (the "Challenge this" button).</p>
+<h3 id="what-askpy-does-in-one-round">What <code>ask.py</code> does in one round</h3>
+<ol>
+<li>Resolves the seat: named seat, then saved guest, then the automatic guest.</li>
+<li>Makes a run folder, by default <code>~/.council/runs/&lt;YYYYMMDD&gt;/&lt;HHMMSS&gt;-&lt;seat&gt;-&lt;label&gt;-&lt;4 hex&gt;/</code>, and takes a lock file so that only one round runs at a time per conversation.</li>
+<li>Runs every refusal check before it creates anything. Examples: the run folder and the write folder must not overlap; <code>--own</code> and <code>--locked</code> cannot go together; <code>--image</code> works only for <code>codex</code>; a project with its own <code>.codex/config.toml</code> is refused for the <code>codex</code> seat.</li>
+<li>Starts the guest CLI with flags that set its limits, and sets <code>COUNCIL_GUEST=1</code> in its environment. If a guest's own copy of Council sees that variable, it refuses to call further guests.</li>
+<li>Saves the brief, the answer, the event stream and stderr as <code>r&lt;N&gt;-brief.md</code>, <code>r&lt;N&gt;-answer.md</code>, <code>r&lt;N&gt;-events.jsonl</code>, <code>r&lt;N&gt;-stderr.log</code>, and adds a round entry to <code>meta.json</code>.</li>
+<li>Prints one line of JSON. <code>ok: true</code> means a real answer is in the file named by <code>answer</code>. Nothing is retried.</li>
+</ol>
+<p>A follow-up round passes <code>--run-dir &lt;that folder&gt;</code>. The guest CLI resumes the same session, so the next brief holds only the new message. If the CLI reports a different session id, the result carries a warning, gives no verdict, and the folder cannot be continued.</p>
+<h3 id="what-runnerpy-adds">What <code>runner.py</code> adds</h3>
+<ul>
+<li><strong>Approval bound to the plan text.</strong> An approval records the plan path and its SHA-256. If the plan changes, the approval no longer applies, and <code>runner.py check</code> refuses it.</li>
+<li><strong>Inspection bound to the code.</strong> An inspection records the pre-build commit and a fingerprint of the changes, staged and untracked files included. Later code changes need a new inspection.</li>
+<li><strong>Resumed session checked.</strong> <code>--resume</code> accepts only a successful result from the same provider, mode, repo, plan path, model and effort, and checks that the returned session id matches.</li>
+<li><strong>Strict validation.</strong> Empty or malformed output, duplicate finding ids, an unknown severity, material findings with <code>APPROVED</code>, or missing coverage all make the round fail. An exit code of 0 means a valid completed turn, not approval: the verdict can still be <code>REVISE</code> or <code>BLOCKED</code>.</li>
+<li><strong>Clean checkout for delegated builds.</strong> The first delegated build needs a clean git checkout and a pre-build commit.</li>
+</ul>
+<p>Default timeouts: <code>ask.py</code> 1,500 s per round (180 s for <code>--check</code>). <code>runner.py</code> 600 s, or 1,500 s for Gemini.</p>
+<h2 id="what-a-guest-can-and-cannot-do">What a guest can and cannot do</h2>
+<p>Limits are set with each CLI's own switches, never by asking the guest to behave.</p>
+<p><strong>Read round</strong> (no <code>--write</code>): the guest can read the project and search the web. It cannot write. Your connectors and MCP servers are off. Your hooks are off for <code>codex</code> and <code>claude</code>. Antigravity has no per-run switch for plugin hooks, so the <code>gemini</code> seat is not hook-free.</p>
+<p><strong>Write round</strong> (<code>--write &lt;folder&gt;</code> or <code>--write auto</code>): the guest's file tools write only in that one folder. The result reports one of three setups as <code>guest_setup</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Setup</th>
+<th>How you get it</th>
+<th>What the guest has</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>standard</code></td>
+<td>Default</td>
+<td>What a build needs, with none of your connectors. For <code>codex</code>: a sandboxed shell with network and temp folders. For <code>claude</code> and <code>gemini</code>: file tools, no shell.</td>
+</tr>
+<tr>
+<td><code>own</code></td>
+<td>A saved opt-in at setup, or <code>--own</code> for one round you authorized</td>
+<td>Your own setup for that CLI, connectors and MCP servers included. Connectors act wherever they act, so the folder limit does not cover them.</td>
+</tr>
+<tr>
+<td><code>locked</code></td>
+<td><code>--locked</code></td>
+<td>File tools only. <code>codex</code> keeps its sandboxed shell, with no network and no temp folders.</td>
+</tr>
+</tbody>
+</table>
+<p><code>--write auto</code> makes a new folder under <code>~/.council/out/</code>, outside every project. For <code>gemini</code> it is the only confined choice, because Antigravity can write anywhere inside a trusted workspace or git repository.</p>
+<p>Per-seat strength of the folder boundary, as the seat cards report it (verified live on Windows 11; other platforms by fake-CLI tests only):</p>
+<table>
+<thead>
+<tr>
+<th>Seat</th>
+<th>Read round</th>
+<th>Write round, <code>standard</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>codex</code></td>
+<td>Read-only sandbox on every round. Can run read-only commands such as <code>git log</code> and <code>git diff</code>.</td>
+<td>Shell and file tools sandboxed to the folder. Can install, build and test. The strongest boundary.</td>
+</tr>
+<tr>
+<td><code>claude</code></td>
+<td>Only <code>Read</code>, <code>Glob</code>, <code>Grep</code> and the two web tools. No shell.</td>
+<td><code>Edit</code> and <code>Write</code> allowed only in the folder. No shell, so no builds or tests.</td>
+</tr>
+<tr>
+<td><code>gemini</code></td>
+<td>Writes, commands, MCP tools and URL fetches denied by per-run deny rules. Can only open files by full path. Web search stays on.</td>
+<td>File tools only, and only when the folder is outside every project.</td>
+</tr>
+</tbody>
+</table>
+<p>In every round, a guest never commits, pushes, posts, sends or deletes. Those stay with the host and with what you authorized. Copying a guest's work into your project is a separate step that needs your yes, unless you already said to put it in.</p>
+<p><code>--allow &lt;item&gt;</code> turns on one extra that is off by default, such as <code>shell</code>, <code>project-writes</code>, <code>images</code> or <code>web</code>. Each needs your OK in the conversation. The seat cards say what each one opens up.</p>
+<h2 id="the-room-and-council-live">The room and Council Live</h2>
+<p>A <strong>room</strong> is one task: every guest conversation for it, the host's own messages, and the notes you leave. The host adds <code>--room &lt;id&gt;</code> to each call. <code>watch.py</code> shows the room as one chat in your browser, on <code>127.0.0.1</code>, first trying port 5879.</p>
+<ul>
+<li>The host posts its own messages with <code>ask.py --room &lt;id&gt; --host &lt;host&gt; --say &lt;file&gt;</code>. No guest is called.</li>
+<li>You can leave a note. It goes to the room's inbox. The host collects it in the <code>user_notes</code> field of the next result, or with <code>ask.py --room &lt;id&gt; --notes</code>. Each note is handed over once. A note never starts a model or interrupts a running round.</li>
+<li><strong>Challenge this</strong> asks one more reviewer for a single read-only assessment of a message. It prefers a family that has not taken part. The reviewer sees the selected message (up to 4,000 characters) and up to 10 earlier public messages (12,000 characters total). Host-only notes, tool logs and raw Loop plans and diffs are left out. The answer is advice only: it never approves a plan or replaces an inspection.</li>
+<li><code>python skills/council/scripts/watch.py --demo</code> plays a scripted room with no model calls.</li>
+</ul>
+<p>The room is a view for you. It is never a channel between guests.</p>
+<h2 id="how-it-all-fits-together">How it all fits together</h2>
+<p>Here is one Ask from start to end, with Claude Code as host and Gemini saved as the default guest.</p>
+<ol>
+<li>You type "have Gemini take a look at this migration plan".</li>
+<li>Claude Code loads <code>SKILL.md</code>, reads <code>seats/gemini.md</code>, and writes a blind brief that lists the full path of every file Gemini must read. Gemini cannot search, so the brief also contains any diff it needs.</li>
+<li>Claude Code runs <code>ask.py gemini --brief &lt;file&gt; --cwd &lt;project&gt; --host claude</code> in the background. <code>ask.py</code> writes a per-run permission file that denies writes, commands, MCP tools and URL fetches, then starts <code>agy</code>.</li>
+<li>While Gemini reads, Claude Code writes its own review of the plan.</li>
+<li><code>ask.py</code> prints one JSON line with <code>ok: true</code> and the path of <code>r1-answer.md</code>.</li>
+<li>Claude Code reads the answer, checks each file-and-line claim against the real files, and reports agreements, differences, what held, and its recommendation.</li>
+<li>You say "push back on point two". Claude Code writes only the new message and runs <code>ask.py --run-dir &lt;same folder&gt; --brief &lt;next file&gt;</code>. Gemini resumes with its memory of round 1. That is now a Back and forth, capped at 3 rounds.</li>
+</ol>
+<h2 id="key-decisions">Key decisions</h2>
+<ul>
+<li><strong>CLIs, not APIs.</strong> Council reuses the accounts you already have, so it needs no API key. The cost: each CLI version changes flags, so the seat cards record the versions tested live.</li>
+<li><strong>Limits by flags, not by prompt.</strong> A guest asked politely to stay read-only can still write. So each runner sets the limit with the CLI's own sandbox, tool list or deny rules, and refuses to start when it cannot (for example, when it cannot list Codex MCP servers to switch them off).</li>
+<li><strong>Blind first round.</strong> A guest that sees the host's answer tends to agree with it, which makes the second opinion worth little.</li>
+<li><strong>The host decides.</strong> Guests advise. Taking every finding defeats the check as much as ignoring every finding.</li>
+<li><strong>Approval bound to bytes.</strong> An approval holds only for the exact plan text and the exact code snapshot it saw, so a later edit cannot ride on an old approval.</li>
+<li><strong>Old names kept.</strong> The plugin is still named <code>claudex-loop</code>, and the aliases <code>claudex-loop</code>, <code>codex-review</code>, <code>codex-build</code> and <code>jury</code> still work, so existing installs keep updating. <code>runner.py</code> errors still start with <code>claudex-loop:</code>.</li>
+</ul>
+<footer>Generated from <code>concepts/how-council-works.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

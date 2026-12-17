@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Quickstart</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="quickstart">Quickstart</h1>
+<p>Install Council in Claude Code, check which guests you have, and run a first Ask. Time: about 10 minutes, plus the guest's answer time.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Check it with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python 3.10 or later</td>
+<td><code>python --version</code></td>
+</tr>
+<tr>
+<td>At least one signed-in CLI: <code>claude</code>, <code>codex</code> or <code>agy</code></td>
+<td><code>claude --version</code>, <code>codex --version</code>, <code>agy --version</code></td>
+</tr>
+<tr>
+<td>Two CLIs from different families, for a real outside view</td>
+<td>With one CLI only, the guest is a fresh session of the same family</td>
+</tr>
+</tbody>
+</table>
+<p>Council uses the accounts of those CLIs. It needs no API key and no pip packages.</p>
+<h2 id="1-install-the-skill">1. Install the skill</h2>
+<p>In Claude Code, add the plugin:</p>
+<pre><code class="language-text">/plugin marketplace add chaseai-yt/council
+/plugin install claudex-loop@claudex-loop
+</code></pre>
+<p>Keep the name <code>claudex-loop@claudex-loop</code>. The plugin kept its old name so that existing installs still update.</p>
+<p>For Codex, Antigravity or a manual install, copy the <code>skills/council</code> folder into <code>~/.agents/skills/</code> (Codex, Antigravity) or <code>~/.claude/skills/</code> (Claude Code). On Windows PowerShell, from a clone of the repository:</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force &quot;$env:USERPROFILE\.agents\skills&quot;, &quot;$env:USERPROFILE\.claude\skills&quot; | Out-Null
+Copy-Item -Recurse -Force skills\* &quot;$env:USERPROFILE\.agents\skills\&quot;
+Copy-Item -Recurse -Force skills\* &quot;$env:USERPROFILE\.claude\skills\&quot;
+</code></pre>
+<p>Start a new session so the host loads the skill.</p>
+<h2 id="2-see-which-guests-you-have">2. See which guests you have</h2>
+<p>This command runs only each CLI's <code>--version</code> and its sign-in check (<code>claude auth status</code>, <code>codex login status</code>, <code>agy models</code>). It sends no prompt.</p>
+<pre><code class="language-bash">python skills/council/scripts/runner.py seats --host claude
+</code></pre>
+<p>Expected output (a real run on Windows 11, 2026-12-16, with all three CLIs installed and no saved config; trimmed):</p>
+<pre><code class="language-json">{
+  &quot;seats&quot;: {
+    &quot;claude&quot;: {&quot;installed&quot;: true, &quot;version&quot;: &quot;2.1.351 (Claude Code)&quot;, &quot;signed_in&quot;: true, &quot;works&quot;: null},
+    &quot;codex&quot;:  {&quot;installed&quot;: true, &quot;version&quot;: &quot;codex-cli 0.162.1&quot;, &quot;signed_in&quot;: true, &quot;works&quot;: null},
+    &quot;gemini&quot;: {&quot;installed&quot;: true, &quot;version&quot;: &quot;1.0.0&quot;, &quot;signed_in&quot;: null, &quot;works&quot;: null}
+  },
+  &quot;default_guest&quot;: null,
+  &quot;needs_setup&quot;: true,
+  &quot;suggested_default_guest&quot;: &quot;gemini&quot;,
+  &quot;usable_guests&quot;: [&quot;gemini&quot;, &quot;codex&quot;],
+  &quot;same_family_fallback&quot;: false
+}
+</code></pre>
+<p>How to read it:</p>
+<ul>
+<li><code>works: null</code> means the live connection test has not run yet.</li>
+<li><code>signed_in: null</code> means the sign-in check could not tell. Council still treats the seat as usable.</li>
+<li><code>usable_guests</code> lists seats in the order gemini, codex, claude, without the host's own family.</li>
+<li><code>needs_setup: true</code> means the host will run the connection test once before it picks a guest itself.</li>
+</ul>
+<h2 id="3-run-the-connection-test-uses-quota">3. Run the connection test (uses quota)</h2>
+<blockquote>
+<p><strong>Warning:</strong> This sends a small test prompt to each available CLI. It can use model quota. It sends no project material.</p>
+</blockquote>
+<pre><code class="language-bash">python skills/council/scripts/ask.py --check --host claude
+</code></pre>
+<p>The result goes to <code>~/.council/config.json</code>. You can skip this step: when you name a guest ("ask Codex"), Council calls that guest directly.</p>
+<h2 id="4-ask-for-a-second-opinion">4. Ask for a second opinion</h2>
+<p>In your Claude Code session, type a plain request:</p>
+<pre><code class="language-text">get Codex's take on why this test is flaky, read-only
+</code></pre>
+<p>The host then:</p>
+<ol>
+<li>Says in one line what it is doing.</li>
+<li>Writes a blind brief to a file.</li>
+<li>Runs <code>ask.py codex --brief &lt;file&gt; --cwd &lt;project&gt; --host claude</code> in the background.</li>
+<li>Writes its own answer while Codex works.</li>
+<li>Checks Codex's claims against the files, and reports agreements, differences, what held, and a recommendation.</li>
+</ol>
+<h2 id="5-verify-it-worked">5. Verify it worked</h2>
+<p>The report names the guest's answer file. Open the run folder it is in:</p>
+<pre><code class="language-bash">ls ~/.council/runs/
+</code></pre>
+<p>Each run folder holds <code>meta.json</code>, <code>r1-brief.md</code>, <code>r1-answer.md</code>, <code>r1-events.jsonl</code> and <code>r1-stderr.log</code>. See <a href="../reference/files-and-state.html">Files and state</a> for what each file holds.</p>
+<h2 id="6-optional-watch-a-demo-room">6. Optional: watch a demo room</h2>
+<pre><code class="language-bash">python skills/council/scripts/watch.py --demo
+</code></pre>
+<p>This plays a scripted room in your browser on <code>127.0.0.1</code>. It makes no model calls.</p>
+<h2 id="if-something-fails">If something fails</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok: false</code> with the CLI's own sign-in error</td>
+<td>The guest CLI is signed out or its plan lapsed</td>
+<td>Sign in to that CLI again, then run step 3 again</td>
+</tr>
+<tr>
+<td><code>--host is required</code></td>
+<td><code>runner.py</code> needs to know which agent you talk to</td>
+<td>Pass <code>--host claude</code>, <code>--host codex</code> or <code>--host gemini</code></td>
+</tr>
+<tr>
+<td><code>.codex/config.toml ... Use another seat for this project</code></td>
+<td>The project has its own Codex config, which can start MCP servers Council cannot switch off</td>
+<td>Use the <code>claude</code> or <code>gemini</code> seat for this project</td>
+</tr>
+<tr>
+<td><code>this agent was itself called as a council guest</code></td>
+<td>A guest tried to call another guest (<code>COUNCIL_GUEST</code> is set)</td>
+<td>Expected. A guest answers its brief itself</td>
+</tr>
+<tr>
+<td>A Codex error about an unknown flag such as <code>--disable hooks</code></td>
+<td>The Codex CLI is older than the one Council expects (0.169.0 was tested)</td>
+<td>Upgrade the Codex CLI</td>
+</tr>
+</tbody>
+</table>
+<p>Next: <a href="../concepts/how-council-works.html">How Council works</a>.</p>
+<footer>Generated from <code>getting-started/quickstart.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

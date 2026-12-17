@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Council documentation</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">Docs home</a></nav>
+<h1 id="council-documentation">Council documentation</h1>
+<p>Council is a skill that lets the agent you talk to (the <strong>host</strong>) call an agent from a different model family (a <strong>guest</strong>) through that guest's command-line tool. The guest gives a second opinion, argues a point over several rounds, builds something in a folder of its own, or reviews a plan and inspects the finished code.</p>
+<table>
+<thead>
+<tr>
+<th>Read this</th>
+<th>When you want to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="concepts/how-council-works.html">How Council works</a></td>
+<td>Understand the whole system: host and guest, the four levels, the two runners, the limits on a guest, and what an approval means</td>
+</tr>
+<tr>
+<td><a href="getting-started/quickstart.html">Quickstart</a></td>
+<td>Install the skill and run a first Ask</td>
+</tr>
+<tr>
+<td><a href="reference/files-and-state.html">Files and state</a></td>
+<td>Find where Council keeps its config, run folders and rooms, and read the JSON a round prints</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaseai-yt/council/blob/main/README.md">Project README</a></td>
+<td>Read the author's overview, install commands and controls table</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaseai-yt/council/blob/main/skills/council/SKILL.md">Skill instructions</a></td>
+<td>Read the exact instructions the host agent follows</td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaseai-yt/council/blob/main/skills/council/levels/loop.md">Levels</a></td>
+<td>Read the step rules for <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/levels/back-and-forth.md">Back and forth</a>, <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/levels/hand-off.md">Hand-off</a> and <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/levels/loop.md">the Loop</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaseai-yt/council/blob/main/skills/council/seats/codex.md">Seat cards</a></td>
+<td>Read what each guest can and cannot do: <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/seats/claude.md">Claude</a>, <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/seats/codex.md">Codex</a>, <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/seats/gemini.md">Gemini</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaseai-yt/council/blob/main/skills/council/references/runtime.md">Plan-bound runner reference</a></td>
+<td>Read <code>runner.py</code> commands, review limits and compatibility notes, and <a href="https://github.com/chaseai-yt/council/blob/main/skills/council/references/build.md">build and inspection</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/chaseai-yt/council/blob/main/VALIDATION.md">Validation record</a></td>
+<td>See which CLI versions were tested live</td>
+</tr>
+</tbody>
+</table>
+<h2 id="keep-these-docs-true">Keep these docs true</h2>
+<ul>
+<li><strong>Same-change rule.</strong> Change a doc in the same commit as the behavior it describes.</li>
+<li><strong>What each doc tracks.</strong><ul>
+<li><code>concepts/how-council-works.md</code> tracks <code>skills/council/SKILL.md</code>, <code>skills/council/levels/*.md</code> and <code>skills/council/seats/*.md</code>.</li>
+<li><code>reference/files-and-state.md</code> tracks <code>skills/council/scripts/ask.py</code> (<code>work()</code>, <code>main()</code>), <code>skills/council/scripts/runner.py</code> (<code>council_home()</code>, <code>join_room()</code>, <code>take_notes()</code>, <code>seats_report()</code>, <code>main()</code>) and <code>skills/council/scripts/watch.py</code> (<code>--port</code>).</li>
+<li><code>getting-started/quickstart.md</code> tracks the "Install" section of <code>README.md</code>.</li>
+</ul>
+</li>
+<li><strong>Staleness.</strong> CLI versions and "verified live" claims are copied from the seat cards as of 2026-12-16. Check <code>VALIDATION.md</code> for newer results.</li>
+<li><strong>HTML is generated.</strong> Each <code>.html</code> file in <code>docs/</code> is built from the <code>.md</code> file beside it with a Markdown-to-HTML converter. After you change a <code>.md</code> file, build the <code>.html</code> file again. Do not edit a <code>.html</code> file by hand.</li>
+</ul>
+<footer>Generated from <code>index.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>
